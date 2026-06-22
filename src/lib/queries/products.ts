@@ -63,8 +63,19 @@ export async function getAllProducts(): Promise<Product[]> {
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
+  // Next.js delivers dynamic route params URL-ENCODED (e.g. a slug with
+  // spaces arrives as "a%20b"). The DB stores the decoded value, so we must
+  // decode before querying or anything with an encodable char 404s. Guard
+  // against malformed input (a lone "%" throws) by falling back to the raw
+  // value. Already-clean slugs decode to themselves, so this is a no-op for them.
+  let decoded = slug;
+  try {
+    decoded = decodeURIComponent(slug);
+  } catch {
+    decoded = slug;
+  }
   return memo(
-    `products:slug:${slug}`,
+    `products:slug:${decoded}`,
     async () => {
       const supabase = await supabaseServer();
       if (!supabase) return null;
@@ -72,7 +83,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       const { data, error } = await supabase
         .from("products")
         .select(SELECT_COLS)
-        .eq("slug", slug)
+        .eq("slug", decoded)
         .maybeSingle();
 
       if (error || !data) return null;

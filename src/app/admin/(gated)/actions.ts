@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isCurrentUserOwner } from "@/lib/queries/admin";
 import { optimizeImage } from "@/lib/image-optimize";
 import { invalidateMemo } from "@/lib/cache/memo";
+import { slugify } from "@/lib/utils";
 
 async function requireOwner() {
   const ok = await isCurrentUserOwner();
@@ -75,6 +76,11 @@ export async function createProduct(
   try {
     await requireOwner();
     const row = readProductForm(formData);
+    // Force the slug to be URL-safe (lowercase, hyphenated, no spaces or
+    // punctuation). Whatever the admin typed, we store a clean slug so the
+    // /shop/<slug> and /admin/products/<slug> URLs can never break. Fall back
+    // to the product name if the slug field reduces to nothing.
+    row.slug = slugify(row.slug) || slugify(row.name);
     if (!row.slug || !row.name || !row.material || !row.category) {
       return { error: "Slug, name, category, and material are required." };
     }

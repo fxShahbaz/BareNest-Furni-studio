@@ -62,6 +62,21 @@ export const SHOWROOM = {
   },
 } as const;
 
+/**
+ * Turns arbitrary text into a URL-safe slug: lowercase, ASCII, hyphenated,
+ * no spaces or punctuation. Used for product slugs so URLs never contain
+ * encodable characters (spaces, etc.) that would break dynamic-route matching.
+ *   "Where Royalty Finds Comfort." → "where-royalty-finds-comfort"
+ */
+export function slugify(input: string): string {
+  return input
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "") // strip diacritics
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-") // non-alphanumerics → hyphen
+    .replace(/^-+|-+$/g, ""); // trim leading/trailing hyphens
+}
+
 export function formatINR(n: number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",

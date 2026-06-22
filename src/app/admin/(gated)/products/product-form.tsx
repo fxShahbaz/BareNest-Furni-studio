@@ -13,6 +13,7 @@ import {
 import type { Product } from "@/lib/products";
 import type { Category } from "@/lib/queries/categories";
 import { compressImage } from "@/lib/image-compression";
+import { slugify } from "@/lib/utils";
 
 export default function ProductForm({
   initial,
@@ -32,6 +33,13 @@ export default function ProductForm({
   const [images, setImages] = useState<string[]>(initial?.images ?? []);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  // On create, auto-derive a clean URL slug from the product name so admins
+  // never type spaces/punctuation into the slug (which produced broken
+  // /shop/<slug> URLs). The slug stays editable; once the admin edits it by
+  // hand we stop overwriting it. The server slugifies again as a safety net.
+  const [slug, setSlug] = useState(initial?.slug ?? "");
+  const [slugEdited, setSlugEdited] = useState(false);
 
   async function onPickImage(file: File) {
     setUploading(true);
@@ -62,11 +70,31 @@ export default function ProductForm({
         <Field
           name="slug"
           label="Slug"
-          defaultValue={initial?.slug}
           required
           readOnly={mode === "edit"}
+          {...(mode === "create"
+            ? {
+                value: slug,
+                onChange: (v: string) => {
+                  setSlugEdited(true);
+                  setSlug(slugify(v));
+                },
+              }
+            : { defaultValue: initial?.slug })}
         />
-        <Field name="name" label="Name" defaultValue={initial?.name} required />
+        <Field
+          name="name"
+          label="Name"
+          defaultValue={initial?.name}
+          required
+          {...(mode === "create"
+            ? {
+                onChange: (v: string) => {
+                  if (!slugEdited) setSlug(slugify(v));
+                },
+              }
+            : {})}
+        />
         <Field
           name="tagline"
           label="Tagline"
@@ -214,6 +242,8 @@ function Field({
   label,
   type = "text",
   defaultValue,
+  value,
+  onChange,
   required,
   textarea,
   readOnly,
@@ -225,6 +255,8 @@ function Field({
   label: string;
   type?: string;
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   required?: boolean;
   textarea?: boolean;
   readOnly?: boolean;
@@ -232,6 +264,8 @@ function Field({
   min?: string;
   max?: string;
 }) {
+  // Controlled when `value` is provided, otherwise uncontrolled via defaultValue.
+  const controlled = value !== undefined;
   return (
     <label className="block">
       <span className="eyebrow text-muted">{label}</span>
@@ -247,7 +281,9 @@ function Field({
         <input
           name={name}
           type={type}
-          defaultValue={defaultValue}
+          {...(controlled
+            ? { value, onChange: (e) => onChange?.(e.target.value) }
+            : { defaultValue, onChange: onChange ? (e) => onChange(e.target.value) : undefined })}
           required={required}
           readOnly={readOnly}
           step={step}
