@@ -7,7 +7,7 @@ import {
 import { formatINR, formatTaxLabel } from "@/lib/utils";
 import AddToCartButton from "@/components/add-to-cart-button";
 import EnquiryButton from "@/components/enquiry-button";
-import ProductImage from "@/components/product-image";
+import ProductGallery from "@/components/product-gallery";
 import { getSettings } from "@/lib/queries/settings";
 import Link from "next/link";
 import ProductJsonLd from "@/components/seo/product-json-ld";
@@ -90,37 +90,11 @@ export default async function ProductPage({ params }: { params: Params }) {
         <div className="mt-8 grid gap-10 md:grid-cols-12">
           {/* Gallery */}
           <div className="md:col-span-7">
-            <div className="relative aspect-[5/4] overflow-hidden rounded-3xl bg-cream">
-              <ProductImage
-                src={p.images[0]}
-                alt={p.name}
-                sizes="(min-width: 768px) 58vw, 100vw"
-                className="object-cover"
-                priority
-                iconClassName="h-24 w-24"
-              />
-              <span className="absolute left-4 top-4 rounded-full bg-bone/90 px-3 py-1 text-[11px] uppercase tracking-[0.2em]">
-                {p.material}
-              </span>
-            </div>
-            {p.images.length > 1 && (
-              <div className="mt-3 grid grid-cols-3 gap-3">
-                {p.images.slice(1).map((src, i) => (
-                  <div
-                    key={i}
-                    className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-cream"
-                  >
-                    <Image
-                      src={src}
-                      alt={`${p.name} detail ${i + 2}`}
-                      fill
-                      sizes="20vw"
-                      className="object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
+            <ProductGallery
+              images={p.images}
+              name={p.name}
+              material={p.material}
+            />
           </div>
 
           {/* Info */}
